@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Magnel's Studios</title>
+    <style>
+      :root{
+        --bg1:#071033;
+        --bg2:#0b1220;
+        --card: rgba(255,255,255,0.04);
+        --primary:#7c3aed;
+        --accent:#06b6d4;
+        --muted:#94a3b8;
+        --text:#e6eef8;
+        --accent-rgb:6,182,212;
+        --primary-rgb:124,58,237;
+        --mouse-x:50%;
+        --mouse-y:50%;
+      }
+      *{box-sizing:border-box}
+      body{
+        font-family:Inter, system-ui, Arial, sans-serif;
+        margin:0;
+        color:var(--text);
+        background:
+          radial-gradient(circle at var(--mouse-x) var(--mouse-y),
+            rgba(var(--accent-rgb),0.12) 0%,
+            rgba(var(--accent-rgb),0.06) 20%,
+            transparent 60%),
+          linear-gradient(180deg,var(--bg1),var(--bg2));
+        transition: background 200ms linear;
+        -webkit-font-smoothing:antialiased;
+        -moz-osx-font-smoothing:grayscale;
+        min-height:100vh;
+      }
+
+      .container{max-width:1100px;margin:40px auto;padding:28px}
+      header{
+        background:rgba(255,255,255,0.02);
+        padding:18px;
+        border-radius:12px;
+        backdrop-filter:blur(8px);
+        margin-bottom:22px;
+        border:1px solid rgba(255,255,255,0.04);
+      }
+      h1{
+        margin:0 0 .2rem 0;
+        font-size:1.8rem;
+        background:linear-gradient(90deg,var(--primary),var(--accent));
+        -webkit-background-clip:text;
+        background-clip:text;
+        color:transparent;
+        display:inline-block;
+        vertical-align:middle;
+      }
+      header p{margin:6px 0 0 0;color:var(--muted)}
+
+      .grid{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}
+      .card{
+        background:var(--card);
+        padding:18px;
+        border-radius:14px;
+        box-shadow:0 8px 30px rgba(2,6,23,0.35);
+        width:260px;
+        transition:transform .28s cubic-bezier(.2,.9,.2,1), box-shadow .28s;
+        transform-origin:center;
+        border:1px solid rgba(255,255,255,0.03);
+        cursor:pointer;
+        position:relative;
+        overflow:hidden;
+      }
+      .card::after{
+        content:'';
+        position:absolute;
+        left:var(--mouse-x);
+        top:var(--mouse-y);
+        transform:translate(-50%,-50%);
+        width:160px;height:160px;
+        background:radial-gradient(circle, rgba(var(--primary-rgb),0.12), transparent 40%);
+        opacity:0;
+        transition:opacity .25s;
+        pointer-events:none;
+      }
+      .card:hover{ transform:translateY(-8px) scale(1.02); box-shadow:0 18px 50px rgba(2,6,23,0.55) }
+      .card:hover::after{ opacity:1 }
+
+      .card h3{margin:6px 0;font-size:1.1rem;color:var(--text)}
+      .card p{margin:4px 0;color:var(--muted);font-size:0.95rem}
+
+      button{
+        cursor:pointer;
+        border:0;
+        padding:10px 14px;
+        border-radius:10px;
+        background:linear-gradient(90deg,var(--primary),var(--accent));
+        color:#fff;
+        font-weight:700;
+        transition:transform .18s, box-shadow .18s;
+        box-shadow:0 8px 24px rgba(124,58,237,0.12);
+      }
+      button:hover{ transform:translateY(-3px); box-shadow:0 20px 40px rgba(6,182,212,0.12) }
+      .back{
+        background:transparent;
+        color:var(--text);
+        border:0;
+        padding:8px 10px;
+        border-radius:8px;
+        cursor:pointer;
+      }
+
+      .detail{
+        background:linear-gradient(180deg, rgba(124,58,237,0.06), rgba(6,182,212,0.03));
+        padding:22px;border-radius:14px;color:var(--text);
+        border:1px solid rgba(255,255,255,0.03);
+      }
+      .meta{color:var(--primary);margin-bottom:10px}
+      .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+      .chip{
+        background:rgba(255,255,255,0.03);
+        padding:6px 10px;
+        border-radius:999px;
+        font-size:0.85rem;
+        color:var(--text);
+        border:1px solid rgba(255,255,255,0.02);
+      }
+      a{color:inherit;text-decoration:none}
+      .small{font-size:0.9rem;color:var(--text);opacity:.9}
+      @media (max-width:640px){.card{width:100%}}
+      .center{text-align:center}
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- React + ReactDOM via CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel para compilar JSX no browser (development only) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+      const { useState, useEffect } = React;
+
+      function Icon({ name, size = 18 }) {
+        const map = {
+          user: '👤',
+          sparkles: '✨',
+          mail: '✉️',
+          code: '💻',
+          briefcase: '💼',
+          github: '🧑‍💻',
+          linkedin: '🔗',
+          back: '←'
+        };
+        return <span style={{fontSize: size, lineHeight:1}}>{map[name] || '❖'}</span>;
+      }
+
+      // update mouse position CSS vars for visual effects
+      (function(){
+        const root = document.documentElement;
+        function move(e){
+          const x = (e.clientX / window.innerWidth) * 100;
+          const y = (e.clientY / window.innerHeight) * 100;
+          root.style.setProperty('--mouse-x', x + '%');
+          root.style.setProperty('--mouse-y', y + '%');
+        }
+        window.addEventListener('mousemove', move);
+        window.addEventListener('touchmove', function(e){ if(e.touches && e.touches[0]) move(e.touches[0]); }, {passive:true});
+      })();
+
+      function MagnelsPortfolio() {
+        const [page, setPage] = useState('home');
+        const [selected, setSelected] = useState(null);
+
+        const members = [
+          {
+            id: 1,
+            name: 'João Augusto',
+            role: 'Full Stack Developer',
+            skills: 'React, Node.js, Python',
+            description: 'Developer passionate about creating innovative and scalable solutions. Experienced in complex projects and teamwork.',
+            skillsList: ['React', 'Node.js', 'Python', 'TypeScript', 'Docker', 'Linux', 'Cybersecurity'],
+            projects: [
+              { name: 'Interactive Quiz', description: 'Educational interactive quiz for school campaigns.' },
+              { name: 'Currency Converter', description: 'App to calculate exchange rates with real-time feeds.' },
+              { name: 'REST API', description: 'Scalable API for enterprise management systems.' }
+            ],
+            contact: {
+              email: 'gkzin764@proton.me',
+              github: 'github.com/gkzinX86'
+            }
+          },
+          {
+            id: 2,
+            name: 'Luiz',
+            role: 'Editor & Technologist',
+            skills: 'Scripting, Photoshop, Figma',
+            description: 'Video editor and technologist. Fluent in English, Spanish and Portuguese.',
+            skillsList: ['Scripting', 'Photoshop', 'Figma', 'Storytelling'],
+            projects: [
+              { name: 'No Projects!' }
+            ],
+            contact: {
+              email: 'luiz04otavioooopop@gmail.com'
+            }
+          },
+          {
+            id: 3,
+            name: 'Nicolas',
+            role: 'Scriptwriter',
+            skills: 'Scriptwriting, Editing',
+            description: 'Scriptwriter for Magnels projects.',
+            skillsList: ['Scriptwriting', 'Figma'],
+            projects: [
+              { name: 'Short Film Script', description: 'Script development for a short-format film.' }
+            ],
+            contact: {
+              email: 'assisnicolas108@gmail.com'
+            }
+          },
+          {
+            id: 4,
+            name: 'Luciano',
+            role: 'Administration',
+            skills: 'Figma, Administration',
+            description: 'Administrator and accountant for Magnels.',
+            skillsList: ['Administration'],
+            projects: [
+              { name: 'No Projects!' }
+            ],
+            contact: {
+              email: 'mariosmendesmei@gmail.com'
+            }
+          },
+          {
+            id: 5,
+            name: 'Gabriel',
+            role: 'Editor',
+            skills: 'Professional Video Editing',
+            description: 'Specialist in video editing.',
+            skillsList: ['Video Editing'],
+            projects: [
+              { name: 'No Projects!' }
+            ],
+            contact: {
+              email: 'gabriel.carvalholive21@gmail.com'
+            }
+          },
+          {
+            id: 6,
+            name: 'Miguel',
+            role: 'Administrative',
+            skills: 'Administration',
+            description: 'Administrative staff at Magnels.',
+            skillsList: ['Administration'],
+            projects: [
+              { name: 'No Projects!' }
+            ],
+            contact: {
+              email: 'miguelito2010rocha@gmail.com'
+            }
+          },
+          {
+            id: 7,
+            name: 'Gustavo',
+            role: 'Thumbnail Designer',
+            skills: 'Design, Thumbnails',
+            description: 'Professional in creating thumbnails and visual assets.',
+            skillsList: ['Thumbnail Design'],
+            projects: [
+              { name: 'No Projects!' }
+            ],
+            contact: {
+              email: 'ripgustagames@gmail.com'
+            }
+          }
+        ];
+
+        function openMember(m) { setSelected(m); setPage('portfolio'); }
+        function backHome(){ setSelected(null); setPage('home'); }
+
+        if (page === 'portfolio' && selected) {
+          return (
+            <div className="container">
+              <header style={{background:'transparent', boxShadow:'none'}}>
+                <button className="back" onClick={backHome}><Icon name="back" /> Back</button>
+              </header>
+
+              <div className="detail">
+                <div style={{display:'flex',gap:16,alignItems:'center',marginBottom:12}}>
+                  <div style={{width:88,height:88,borderRadius:999,background:'linear-gradient(90deg,var(--primary),var(--accent))',display:'flex',alignItems:'center',justifyContent:'center',fontSize:34}}>
+                    <Icon name="user" size={34} />
+                  </div>
+                  <div>
+                    <h2 style={{margin:'0 0 6px 0'}}>{selected.name}</h2>
+                    <div className="meta">{selected.role}</div>
+                  </div>
+                </div>
+
+                <section style={{marginTop:8}}>
+                  <h3 style={{margin:'0 0 6px 0'}}>Description</h3>
+                  <p className="small" style={{margin:0}}>{selected.description}</p>
+                </section>
+
+                <section style={{marginTop:12}}>
+                  <h3 style={{margin:'0 0 6px 0'}}>Skills</h3>
+                  <div className="chips">
+                    {selected.skillsList.map((s, i) => <div className="chip" key={i}>{s}</div>)}
+                  </div>
+                </section>
+
+                <section style={{marginTop:12}}>
+                  <h3 style={{margin:'0 0 6px 0'}}>Projects</h3>
+                  <div style={{display:'grid',gap:8}}>
+                    {selected.projects.map((p,i)=>(
+                      <div key={i} style={{background:'rgba(255,255,255,0.02)',padding:12,borderRadius:8}}>
+                        <strong>{p.name}</strong>
+                        <div style={{color:varColor('#e6eef8','#94a3b8')}}>{p.description || ''}</div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section style={{marginTop:12}}>
+                  <h3 style={{margin:'0 0 6px 0'}}>Contacts</h3>
+                  <div style={{display:'grid',gap:8}}>
+                    {selected.contact && selected.contact.email && <div className="small">✉️ <a href={"mailto:"+selected.contact.email}>{selected.contact.email}</a></div>}
+                    {selected.contact && selected.contact.github && <div className="small">💻 <a href={"https://"+selected.contact.github} target="_blank" rel="noreferrer">{selected.contact.github}</a></div>}
+                    {selected.contact && selected.contact.linkedin && <div className="small">🔗 <a href={"https://"+selected.contact.linkedin} target="_blank" rel="noreferrer">{selected.contact.linkedin}</a></div>}
+                  </div>
+                </section>
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <div className="container">
+            <header>
+              <h1><Icon name="sparkles" /> Magnel's Studios</h1>
+              <p style={{marginTop:8}}>Turning ideas into digital reality</p>
+            </header>
+
+            <main>
+              <h2 style={{textAlign:'center',marginTop:18}}>Our Team</h2>
+              <div className="grid" style={{marginTop:18}}>
+                {members.map((m,idx)=>(
+                  <div className="card" key={m.id} onClick={()=>openMember(m)} onMouseMove={(e)=>{ /* local hover handled globally */ }}>
+                    <div style={{textAlign:'center'}}>
+                      <div style={{fontSize:28,marginBottom:6}}>👥</div>
+                      <p style={{color:'var(--primary)',fontWeight:700}}>Member {idx+1}</p>
+                      <h3>{m.name}</h3>
+                      <p>{m.role}</p>
+                      <p style={{fontSize:13,color:'var(--muted)'}}>{m.skills}</p>
+                      <div style={{marginTop:12}}>
+                        <button onClick={(ev)=>{ ev.stopPropagation(); openMember(m); }}>View Portfolio</button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </main>
+          </div>
+        );
+      }
+
+      // helper placeholder
+      function varColor(a,b){ return a; }
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<MagnelsPortfolio />);
+    </script>
+  </body>
+</html>
